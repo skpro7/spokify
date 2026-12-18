@@ -1,0 +1,33 @@
+{
+  "id": ".",
+  "name": "Spokify – Speak English with Confidence",
+  "short_name": "Spokify",
+  "description": "Speak natural English from Hindi with 600+ daily sentences, joyful speaking games, free human-like voice, and AI conversation coach.",
+  "lang": "hi",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0EA5E9",
+  "background_color": "#0EA5E9",
+  "icons": [
+    {
+      "src": "pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
