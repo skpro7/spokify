@@ -1,7 +1,7 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v7';
+const CACHE_NAME = 'spokify-pwa-v8';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,14 @@ const SHELL_ASSETS = [
   './pwa-512x512.png',
   './pwa-maskable-512x512.png',
   './apple-touch-icon.png',
+  './spokify-logo.png',
+  './assets/coco-blank-face.png',
+  './assets/scenes/shop.jpg',
+  './assets/scenes/school.jpg',
+  './assets/scenes/home.jpg',
+  './assets/scenes/park.jpg',
+  './assets/scenes/cafe.jpg',
+  './assets/scenes/travel.jpg',
 ];
 
 self.addEventListener('install', (event) => {
