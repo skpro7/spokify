@@ -1,23 +1,16 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v8';
+const CACHE_NAME = 'spokify-pwa-v9';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './images.js',
   './manifest.webmanifest',
   './pwa-192x192.png',
   './pwa-512x512.png',
   './pwa-maskable-512x512.png',
   './apple-touch-icon.png',
-  './spokify-logo.png',
-  './assets/coco-blank-face.png',
-  './assets/scenes/shop.jpg',
-  './assets/scenes/school.jpg',
-  './assets/scenes/home.jpg',
-  './assets/scenes/park.jpg',
-  './assets/scenes/cafe.jpg',
-  './assets/scenes/travel.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -77,12 +70,30 @@ self.addEventListener('fetch', (event) => {
 
   const isNavigation = req.mode === 'navigate';
 
+  if (isNavigation) {
+    // Network-first for the app shell: an installed PWA must get the latest
+    // index.html on launch (stale-while-revalidate left users on the old
+    // build for a whole session). Cache is the offline fallback.
+    event.respondWith(
+      fetch(new Request(req, { cache: 'no-store' }))
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() =>
+          caches
+            .match('./index.html', { ignoreSearch: true })
+            .then((cached) => cached || Response.error())
+        )
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(req, { ignoreSearch: isNavigation }).then((cached) => {
-      // Stale-while-revalidate for the app shell: cached index.html opens
-      // instantly (and offline); a fresh copy is fetched in the background
-      // so the next launch gets the latest version. Icons/manifest are
-      // cache-first with the same background refresh.
+    caches.match(req, { ignoreSearch: false }).then((cached) => {
       const network = fetch(new Request(req, { cache: 'no-store' }))
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
@@ -91,7 +102,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached || (isNavigation ? caches.match('./index.html') : Response.error()));
+        .catch(() => cached || Response.error());
 
       if (cached) {
         event.waitUntil(network.catch(() => undefined));
