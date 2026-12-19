@@ -1,7 +1,7 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v18';
+const CACHE_NAME = 'spokify-pwa-v19';
 const TTS_CACHE_NAME = 'spokify-tts-v2'; // online Coco voice chunks; survives app updates
 const SHELL_ASSETS = [
   './',
@@ -67,8 +67,17 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         // NEVER cache a Range/206 partial response: replaying truncated
         // MP3s skipped words mid-sentence. Fetch the full file instead.
-        const res = await fetch(req.url, { referrerPolicy: 'no-referrer' });
-        if (res && res.status === 200) {
+        // mode MUST be no-cors: translate_tts sends no CORS headers, so a
+        // default cors fetch rejects and Coco goes totally silent (v13-v18
+        // regression). Opaque response (status 0) is the full file because
+        // no Range header is sent. Fail-open: any error -> original request.
+        let res;
+        try {
+          res = await fetch(req.url, { mode: 'no-cors', referrerPolicy: 'no-referrer' });
+        } catch (e) {
+          return fetch(req);
+        }
+        if (res && (res.status === 200 || res.type === 'opaque')) {
           try {
             await cache.put(req.url, res.clone());
             // Cap TTS cache (~300 clips) so it never eats phone storage.
@@ -79,7 +88,7 @@ self.addEventListener('fetch', (event) => {
           } catch (e) { /* ignore */ }
         }
         return res;
-      })
+      }).catch(() => fetch(req)) // fail-open: TTS must never die in the SW
     );
     return;
   }
