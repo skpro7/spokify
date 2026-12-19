@@ -1,7 +1,7 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v10';
+const CACHE_NAME = 'spokify-pwa-v11';
 const TTS_CACHE_NAME = 'spokify-tts-v1'; // online Coco voice chunks; survives app updates
 const SHELL_ASSETS = [
   './',
