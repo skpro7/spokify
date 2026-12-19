@@ -1,7 +1,8 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v9';
+const CACHE_NAME = 'spokify-pwa-v10';
+const TTS_CACHE_NAME = 'spokify-tts-v1'; // online Coco voice chunks; survives app updates
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -36,7 +37,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== TTS_CACHE_NAME).map((k) => caches.delete(k)))
       )
       .then(() => self.clients.claim())
   );
@@ -56,6 +57,21 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // Online Coco TTS audio: cache-first so repeats/replay are instant and
+  // work offline after first play. Opaque responses are fine for <audio>.
+  if (url.hostname === 'translate.google.com' && url.pathname === '/translate_tts') {
+    event.respondWith(
+      caches.open(TTS_CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        const res = await fetch(req);
+        try { await cache.put(req, res.clone()); } catch (e) { /* ignore */ }
+        return res;
+      })
+    );
+    return;
+  }
 
   // Never intercept cross-origin requests (Firebase, Gemini, fonts),
   // sw.js itself, or Firebase auth handler paths.
