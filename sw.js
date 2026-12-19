@@ -1,7 +1,7 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v15';
+const CACHE_NAME = 'spokify-pwa-v18';
 const TTS_CACHE_NAME = 'spokify-tts-v2'; // online Coco voice chunks; survives app updates
 const SHELL_ASSETS = [
   './',
@@ -69,7 +69,14 @@ self.addEventListener('fetch', (event) => {
         // MP3s skipped words mid-sentence. Fetch the full file instead.
         const res = await fetch(req.url, { referrerPolicy: 'no-referrer' });
         if (res && res.status === 200) {
-          try { await cache.put(req.url, res.clone()); } catch (e) { /* ignore */ }
+          try {
+            await cache.put(req.url, res.clone());
+            // Cap TTS cache (~300 clips) so it never eats phone storage.
+            const keys = await cache.keys();
+            if (keys.length > 300) {
+              await Promise.all(keys.slice(0, keys.length - 300).map((k) => cache.delete(k)));
+            }
+          } catch (e) { /* ignore */ }
         }
         return res;
       })
