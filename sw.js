@@ -1,7 +1,7 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v27';
+const CACHE_NAME = 'spokify-pwa-v28';
 const TTS_CACHE_NAME = 'spokify-tts-v2'; // online Coco voice chunks; survives app updates
 const SHELL_ASSETS = [
   './',
@@ -78,14 +78,19 @@ self.addEventListener('fetch', (event) => {
           return fetch(req);
         }
         if (res && (res.status === 200 || res.type === 'opaque')) {
-          try {
-            await cache.put(req.url, res.clone());
-            // Cap TTS cache (~300 clips) so it never eats phone storage.
-            const keys = await cache.keys();
-            if (keys.length > 300) {
-              await Promise.all(keys.slice(0, keys.length - 300).map((k) => cache.delete(k)));
-            }
-          } catch (e) { /* ignore */ }
+          // Cache background me — pehle cache.put await hota tha, matlab
+          // poori MP3 download hue bina awaaz shuru hi nahi hoti thi
+          // (Hindi ke baad English atakti thi). Ab res turant stream hota hai.
+          const copy = res.clone();
+          event.waitUntil((async () => {
+            try {
+              await cache.put(req.url, copy);
+              const keys = await cache.keys();
+              if (keys.length > 300) {
+                await Promise.all(keys.slice(0, keys.length - 300).map((k) => cache.delete(k)));
+              }
+            } catch (e) { /* ignore */ }
+          })());
         }
         return res;
       }).catch(() => fetch(req)) // fail-open: TTS must never die in the SW
