@@ -1,7 +1,7 @@
 // Spokify service worker — lives beside index.html (GitHub Pages /spokify/).
 // All paths are relative to this file's scope, so the subpath just works.
 // Bump CACHE_NAME when shipping a new index.html to drop old caches cleanly.
-const CACHE_NAME = 'spokify-pwa-v29';
+const CACHE_NAME = 'spokify-pwa-v30';
 const TTS_CACHE_NAME = 'spokify-tts-v2'; // online Coco voice chunks; survives app updates
 const SHELL_ASSETS = [
   './',
@@ -112,30 +112,34 @@ self.addEventListener('fetch', (event) => {
   const isNavigation = req.mode === 'navigate';
 
   if (isNavigation) {
-    // Network-first for the app shell: an installed PWA must get the latest
-    // index.html on launch (stale-while-revalidate left users on the old
-    // build for a whole session). Cache is the offline fallback.
+    // #18 Stale-while-revalidate: cache se turant kholo (har launch 4.5MB
+    // dobara download nahi), peeche conditional revalidation (no-cache =
+    // ETag/304, badla ho tabhi poora download) se cache update karo; naya
+    // version agle launch / controllerchange par milega. Cache na ho to
+    // network, network na ho to cache.
+    const revalidate = fetch('./index.html', { cache: 'no-cache' })
+      .then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          return caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)).then(() => res);
+        }
+        return res;
+      });
     event.respondWith(
-      fetch(new Request(req, { cache: 'no-store' }))
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() =>
-          caches
-            .match('./index.html', { ignoreSearch: true })
-            .then((cached) => cached || Response.error())
-        )
+      caches.match('./index.html', { ignoreSearch: true }).then((cached) => {
+        if (cached) {
+          event.waitUntil(revalidate.catch(() => undefined));
+          return cached;
+        }
+        return revalidate.catch(() => Response.error());
+      })
     );
     return;
   }
 
   event.respondWith(
     caches.match(req, { ignoreSearch: false }).then((cached) => {
-      const network = fetch(new Request(req, { cache: 'no-store' }))
+      const network = fetch(new Request(req, { cache: 'no-cache' })) // #18 conditional: na badla ho to 304, poora download nahi
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const clone = res.clone();

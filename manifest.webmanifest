@@ -33,5 +33,33 @@
   "categories": [
     "education"
   ],
-  "dir": "ltr"
+  "dir": "ltr",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "shortcuts": [
+    {
+      "name": "Coco se baat karo",
+      "short_name": "Coco Chat",
+      "url": ".?tab=speak",
+      "icons": [
+        {
+          "src": "pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Aaj ka lesson",
+      "short_name": "Lesson",
+      "url": ".?tab=learn",
+      "icons": [
+        {
+          "src": "pwa-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
 }
